@@ -1,105 +1,190 @@
 <?php
-
-$token = "6516225902:AAFY-U-8YhegvVWZy23YtFgGYoU6tr7Iivs";
+// توکن ربات شما
+$token = '6516225902:AAFY-U-8YhegvVWZy23YtFgGYoU6tr7Iivs';
 $apiURL = "https://api.telegram.org/bot$token/";
-$update = json_decode(file_get_contents("php://input"), true);
 
-file_put_contents("update.log", json_encode($update));
+// دریافت ورودی JSON از تلگرام
+$content = file_get_contents("php://input");
+$update = json_decode($content, true);
 
-function sendMessage($chatId, $message, $replyMarkup = null) {
+// بررسی وجود پیام
+if (!isset($update["message"])) {
+    exit();
+}
+
+$message = $update["message"];
+$chat_id = $message["chat"]["id"];
+$text = isset($message["text"]) ? $message["text"] : "";
+
+// تابع ارسال پیام
+function sendMessage($chat_id, $text, $reply_markup = null) {
     global $apiURL;
-    $url = $apiURL . "sendMessage";
-    $postData = [
-        'chat_id' => $chatId,
-        'text' => $message,
+    $data = array(
+        'chat_id' => $chat_id,
+        'text' => $text,
         'parse_mode' => 'HTML'
-    ];
-    if ($replyMarkup) {
-        $postData['reply_markup'] = $replyMarkup;
+    );
+    if ($reply_markup) {
+        $data['reply_markup'] = json_encode($reply_markup);
     }
-    $ch = curl_init();
-    curl_setopt($ch, CURLOPT_URL, $url);
-    curl_setopt($ch, CURLOPT_POST, 1);
-    curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query($postData));
-    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-    curl_exec($ch);
-    curl_close($ch);
+    $options = array(
+        'http' => array(
+            'method'  => 'POST',
+            'header'  => "Content-Type:application/x-www-form-urlencoded\r\n",
+            'content' => http_build_query($data),
+        )
+    );
+    $context  = stream_context_create($options);
+    file_get_contents($apiURL . "sendMessage", false, $context);
 }
 
-function sendMainMenu($chatId) {
-    $keyboard = [
-        'inline_keyboard' => [
-            [
-                ['text' => '📉 روند بازار', 'callback_data' => 'ronde_bazar'],
-                ['text' => '〽️ الگوها', 'url' => 'https://bv.emofid.com/filter/tech']
-            ],
-            [
-                ['text' => '💎 فروش ماهانه شرکت ها', 'callback_data' => 'forosh_mahane'],
-                ['text' => '♨️ فراشاخص', 'url' => 'https://www.farashakhes.com/']
-            ],
-            [
-                ['text' => '📢 چارتــــیک', 'url' => 'https://d.chartic.app/market'],
-                ['text' => '🔍 جستجوی نماد', 'callback_data' => 'link_maker']
-            ],
-            [
-                ['text' => '👨‍💻 پشتیبانی', 'url' => 'https://t.me/ghias_vand']
-            ]
-        ]
-    ];
-    $replyMarkup = json_encode($keyboard);
-    sendMessage($chatId, "🙋 خوش آمدید\nلطفا یکی از گزینه‌های زیر را انتخاب کنید:", $replyMarkup);
-}
+// منوی اصلی
+$main_menu = array(
+    'inline_keyboard' => array(
+        array(
+            array('text' => 'گزارش ماهانه', 'callback_data' => 'monthly_report'),
+            array('text' => 'چارتیک', 'callback_data' => 'chartiq')
+        ),
+        array(
+            array('text' => 'جست‌وجوی نماد', 'callback_data' => 'search_symbol'),
+            array('text' => 'فرا شاخص', 'url' => 'https://www.farashakhes.com/')
+        ),
+        array(
+            array('text' => 'طلا و ارز', 'callback_data' => 'gold_fx')
+        ),
+        array(
+            array('text' => 'پشتیبانی', 'url' => 'https://t.me/ghias_vand')
+        )
+    )
+);
 
-if (isset($update["message"])) {
-    $chatId = $update["message"]["chat"]["id"];
-    $text = $update["message"]["text"] ?? '';
+// منوی طلا و ارز
+$gold_fx_menu = array(
+    'inline_keyboard' => array(
+        array(
+            array('text' => 'طلای ۱۸ عیار', 'callback_data' => 'gold_18')
+        ),
+        array(
+            array('text' => 'دلار آزاد', 'callback_data' => 'usd_free')
+        ),
+        array(
+            array('text' => 'تمامی بازارها', 'url' => 'https://www.tgju.org/')
+        ),
+        array(
+            array('text' => 'خانه', 'callback_data' => 'main_menu')
+        )
+    )
+);
 
-    if ($text === "/start") {
-        sendMainMenu($chatId);
-    } elseif ($text === "/help") {
-        sendMessage($chatId, "راهنما: برای دریافت اطلاعات از دکمه‌های زیر استفاده کنید.");
-    } elseif ($text === "/nemad") {
-        sendMessage($chatId, "لطفا نام نماد مورد نظر خود را وارد کنید:");
-        file_put_contents("state_$chatId.txt", "waiting_symbol");
-    } else {
-        $state = @file_get_contents("state_$chatId.txt");
-        if ($state == "waiting_symbol") {
-            sendLinkOptions($chatId, $text);
-            unlink("state_$chatId.txt");
-        }
+// منوی طلای ۱۸ عیار
+$gold_18_menu = array(
+    'inline_keyboard' => array(
+        array(
+            array('text' => 'قیمت طلای ۱۸ عیار (tgju.ir)', 'url' => 'https://www.tgju.org/profile/geram18')
+        ),
+        array(
+            array('text' => 'قیمت طلای ۱۸ عیار (tala.ir)', 'url' => 'https://www.tala.ir/gold-price')
+        ),
+        array(
+            array('text' => 'نمودار آنلاین طلا', 'url' => 'https://servatmandi.com/Entity/Chart/5000000001102')
+        ),
+        array(
+            array('text' => 'بازگشت به صفحه قبل', 'callback_data' => 'gold_fx')
+        )
+    )
+);
+
+// منوی دلار آزاد
+$usd_free_menu = array(
+    'inline_keyboard' => array(
+        array(
+            array('text' => 'آخرین قیمت دلار آزاد', 'url' => 'https://www.tgju.org/profile/price_dollar_rl')
+        ),
+        array(
+            array('text' => 'نمودار دلار', 'url' => 'https://servatmandi.com/Entity/Chart/100000000001')
+        ),
+        array(
+            array('text' => 'بازگشت به صفحه قبل', 'callback_data' => 'gold_fx')
+        )
+    )
+);
+
+// بررسی نوع پیام
+if (isset($message["text"])) {
+    $text = $message["text"];
+    if ($text == "/start") {
+        sendMessage($chat_id, "یکی از گزینه‌ها را انتخاب کنید:", $main_menu);
     }
 } elseif (isset($update["callback_query"])) {
-    $chatId = $update["callback_query"]["message"]["chat"]["id"];
-    $data = $update["callback_query"]["data"];
+    $callback = $update["callback_query"];
+    $data = $callback["data"];
+    $chat_id = $callback["message"]["chat"]["id"];
+    $message_id = $callback["message"]["message_id"];
 
-    if ($data === "link_maker") {
-        sendMessage($chatId, "لطفا نام نماد مورد نظر خود را وارد کنید:");
-        file_put_contents("state_$chatId.txt", "waiting_symbol");
-    } elseif ($data === "ronde_bazar") {
-        sendMessage($chatId, "لینک روند بازار: https://www.tgju.org/profile/market-view");
-    } elseif ($data === "forosh_mahane") {
-        sendMessage($chatId, "لینک گزارش فروش ماهانه: https://www.tgju.org/");
+    // تابع ویرایش پیام
+    function editMessage($chat_id, $message_id, $text, $reply_markup = null) {
+        global $apiURL;
+        $data = array(
+            'chat_id' => $chat_id,
+            'message_id' => $message_id,
+            'text' => $text,
+            'parse_mode' => 'HTML'
+        );
+        if ($reply_markup) {
+            $data['reply_markup'] = json_encode($reply_markup);
+        }
+        $options = array(
+            'http' => array(
+                'method'  => 'POST',
+                'header'  => "Content-Type:application/x-www-form-urlencoded\r\n",
+                'content' => http_build_query($data),
+            )
+        );
+        $context  = stream_context_create($options);
+        file_get_contents($apiURL . "editMessageText", false, $context);
+    }
+
+    // مدیریت دکمه‌ها
+    switch ($data) {
+        case 'monthly_report':
+            editMessage($chat_id, $message_id, "در حال آماده‌سازی گزارش ماهانه ...", array(
+                'inline_keyboard' => array(
+                    array(
+                        array('text' => 'خانه', 'callback_data' => 'main_menu')
+                    )
+                )
+            ));
+            break;
+        case 'chartiq':
+            editMessage($chat_id, $message_id, "چارتیک در دسترس است.", array(
+                'inline_keyboard' => array(
+                    array(
+                        array('text' => 'خانه', 'callback_data' => 'main_menu')
+                    )
+                )
+            ));
+            break;
+        case 'search_symbol':
+            editMessage($chat_id, $message_id, "لطفاً نماد موردنظر را ارسال کنید.", array(
+                'inline_keyboard' => array(
+                    array(
+                        array('text' => 'خانه', 'callback_data' => 'main_menu')
+                    )
+                )
+            ));
+            break;
+        case 'gold_fx':
+            editMessage($chat_id, $message_id, "انتخاب کنید:", $gold_fx_menu);
+            break;
+        case 'gold_18':
+            editMessage($chat_id, $message_id, "طلای ۱۸ عیار:", $gold_18_menu);
+            break;
+        case 'usd_free':
+            editMessage($chat_id, $message_id, "دلار آزاد:", $usd_free_menu);
+            break;
+        case 'main_menu':
+            editMessage($chat_id, $message_id, "یکی از گزینه‌ها را انتخاب کنید:", $main_menu);
+            break;
     }
 }
-
-function sendLinkOptions($chatId, $symbol) {
-    $keyboard = [
-        'inline_keyboard' => [
-            [
-                ['text' => "♻️ تابلوی نماد $symbol", 'url' => "https://bonibo.ir/board/" . urlencode($symbol)],
-                ['text' => "〽️ نمودار قیمتی $symbol", 'url' => "https://isignal.ir/stock/" . urlencode($symbol)]
-            ],
-            [
-                ['text' => "📊 تولید و فروش $symbol", 'url' => "https://bonibo.ir/profit-loss/" . urlencode($symbol)]
-            ],
-            [
-                ['text' => '🔍 جست و جوی نماد جدید', 'callback_data' => 'link_maker'],
-                ['text' => '🏠 منوی اصلی', 'callback_data' => 'main_menu']
-            ]
-        ]
-    ];
-    $replyMarkup = json_encode($keyboard);
-    sendMessage($chatId, "لینک‌های مرتبط با نماد $symbol:", $replyMarkup);
-}
-
 ?>
