@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="fa">
+<head>
+  <meta charset="UTF-8">
+  <title>داشبورد آب‌وهوا و ساعت جهانی</title>
+  <style>
+    body {
+      font-family: 'Tahoma', sans-serif;
+      background: linear-gradient(to right, #83a4d4, #b6fbff);
+      margin: 0;
+      padding: 20px;
+      direction: rtl;
+    }
+    h1 {
+      text-align: center;
+      color: #fff;
+    }
+    .dashboard {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 20px;
+      margin-top: 30px;
+    }
+    .card {
+      background: rgba(255, 255, 255, 0.9);
+      border-radius: 10px;
+      padding: 15px;
+      width: 250px;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+      text-align: center;
+      transition: 0.3s ease;
+    }
+    .card:hover {
+      transform: scale(1.05);
+    }
+    .city-name {
+      font-size: 1.2em;
+      margin-bottom: 10px;
+      color: #333;
+    }
+    .weather-icon {
+      width: 60px;
+      height: 60px;
+    }
+    .temperature {
+      font-size: 2em;
+      margin: 10px 0;
+      color: #ff5722;
+    }
+    .description {
+      font-size: 1em;
+      margin-bottom: 10px;
+      color: #555;
+    }
+    .details {
+      font-size: 0.9em;
+      color: #666;
+    }
+    .clock {
+      margin-top: 10px;
+      font-size: 1em;
+      color: #000;
+    }
+  </style>
+</head>
+<body>
+  <h1>داشبورد آب‌وهوا و ساعت جهانی</h1>
+  <div class="dashboard" id="dashboard"></div>
+
+  <script>
+    const cities = [
+      { name: 'تهران', apiName: 'Tehran', timezone: 'Asia/Tehran' },
+      { name: 'نیویورک', apiName: 'New York', timezone: 'America/New_York' },
+      { name: 'لندن', apiName: 'London', timezone: 'Europe/London' },
+      { name: 'پاریس', apiName: 'Paris', timezone: 'Europe/Paris' },
+      { name: 'توکیو', apiName: 'Tokyo', timezone: 'Asia/Tokyo' },
+      { name: 'برلین', apiName: 'Berlin', timezone: 'Europe/Berlin' },
+      { name: 'سیدنی', apiName: 'Sydney', timezone: 'Australia/Sydney' },
+      { name: 'مسکو', apiName: 'Moscow', timezone: 'Europe/Moscow' },
+      { name: 'قاهره', apiName: 'Cairo', timezone: 'Africa/Cairo' },
+      { name: 'برازیلیا', apiName: 'Brasília', timezone: 'America/Sao_Paulo' }
+    ];
+
+    const apiKey = '8822c4049f3a724bc36cbe4581d72585'; // کلید API شما
+
+    const dashboard = document.getElementById('dashboard');
+
+    cities.forEach(city => {
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.innerHTML = `
+        <div class="city-name">${city.name}</div>
+        <img class="weather-icon" src="" alt="Weather Icon">
+        <div class="temperature"></div>
+        <div class="description"></div>
+        <div class="details"></div>
+        <div class="clock"></div>
+      `;
+      dashboard.appendChild(card);
+
+      fetch(`https://api.openweathermap.org/data/2.5/weather?q=${city.apiName}&appid=${apiKey}&units=metric&lang=fa`)
+        .then(response => response.json())
+        .then(data => {
+          const icon = card.querySelector('.weather-icon');
+          const temp = card.querySelector('.temperature');
+          const desc = card.querySelector('.description');
+          const details = card.querySelector('.details');
+
+          icon.src = `https://openweathermap.org/img/wn/${data.weather[0].icon}@2x.png`;
+          icon.alt = data.weather[0].description;
+          temp.textContent = `${Math.round(data.main.temp)}°C`;
+          desc.textContent = data.weather[0].description;
+          details.innerHTML = `رطوبت: ${data.main.humidity}%<br>باد: ${data.wind.speed} متر/ثانیه`;
+        })
+        .catch(error => {
+          console.error('خطا در دریافت اطلاعات آب‌وهوا:', error);
+        });
+
+      function updateClock() {
+        const now = new Date();
+        const options = {
+          timeZone: city.timezone,
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit'
+        };
+        const timeString = now.toLocaleTimeString('fa-IR', options);
+        card.querySelector('.clock').textContent = `ساعت محلی: ${timeString}`;
+      }
+
+      updateClock();
+      setInterval(updateClock, 1000);
+    });
+  </script>
+</body>
+</html>
