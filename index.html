@@ -1,137 +1,165 @@
 <!DOCTYPE html>
-<html lang="fa">
+<html lang="fa" dir="rtl">
 <head>
-  <meta charset="UTF-8">
-  <title>داشبورد آب‌وهوا و ساعت جهانی</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ساعت جهانی و هواشناسی آنلاین</title>
   <style>
     body {
+      background: linear-gradient(to top, #2c3e50, #3498db);
+      color: white;
       font-family: 'Tahoma', sans-serif;
-      background: linear-gradient(to right, #83a4d4, #b6fbff);
       margin: 0;
-      padding: 20px;
-      direction: rtl;
+      padding: 0;
+    }
+    header {
+      background: rgba(0, 0, 0, 0.3);
+      padding: 1rem;
+      text-align: center;
     }
     h1 {
-      text-align: center;
-      color: #fff;
+      font-size: 2rem;
+      margin: 0;
     }
-    .dashboard {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 20px;
-      margin-top: 30px;
-    }
-    .card {
-      background: rgba(255, 255, 255, 0.9);
-      border-radius: 10px;
-      padding: 15px;
-      width: 250px;
-      box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-      text-align: center;
-      transition: 0.3s ease;
-    }
-    .card:hover {
-      transform: scale(1.05);
-    }
-    .city-name {
-      font-size: 1.2em;
-      margin-bottom: 10px;
-      color: #333;
-    }
-    .weather-icon {
-      width: 60px;
-      height: 60px;
-    }
-    .temperature {
-      font-size: 2em;
-      margin: 10px 0;
-      color: #ff5722;
-    }
-    .description {
-      font-size: 1em;
-      margin-bottom: 10px;
-      color: #555;
-    }
-    .details {
-      font-size: 0.9em;
-      color: #666;
+    .clock-section {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+      padding: 2rem;
     }
     .clock {
-      margin-top: 10px;
-      font-size: 1em;
-      color: #000;
+      background: rgba(255, 255, 255, 0.1);
+      padding: 1rem;
+      border-radius: 1rem;
+      text-align: center;
+      box-shadow: 0 0 8px #00000030;
+    }
+    .city {
+      font-weight: bold;
+      font-size: 1.2rem;
+    }
+    .time {
+      font-size: 1.5rem;
+      margin-top: 0.5rem;
+    }
+
+    .weather {
+      text-align: center;
+      padding: 2rem;
+    }
+
+    input {
+      padding: 0.5rem;
+      font-size: 1rem;
+      border: none;
+      border-radius: 8px;
+      width: 200px;
+    }
+
+    button {
+      padding: 0.5rem 1rem;
+      font-size: 1rem;
+      border: none;
+      border-radius: 8px;
+      background: #2980b9;
+      color: white;
+      cursor: pointer;
+      margin-right: 1rem;
+    }
+
+    .result {
+      margin-top: 1rem;
+      font-size: 1.2rem;
+    }
+
+    footer {
+      text-align: center;
+      padding: 1rem;
+      background: rgba(0, 0, 0, 0.2);
+      font-size: 0.9rem;
     }
   </style>
 </head>
 <body>
-  <h1>داشبورد آب‌وهوا و ساعت جهانی</h1>
-  <div class="dashboard" id="dashboard"></div>
+  <header>
+    <h1>ساعت جهانی و هواشناسی آنلاین</h1>
+  </header>
+
+  <section class="clock-section">
+    <div class="clock"><div class="city">تهران</div><div class="time" id="tehran"></div></div>
+    <div class="clock"><div class="city">نیویورک</div><div class="time" id="newyork"></div></div>
+    <div class="clock"><div class="city">لندن</div><div class="time" id="london"></div></div>
+    <div class="clock"><div class="city">توکیو</div><div class="time" id="tokyo"></div></div>
+    <div class="clock"><div class="city">مسکو</div><div class="time" id="moscow"></div></div>
+    <div class="clock"><div class="city">پاریس</div><div class="time" id="paris"></div></div>
+    <div class="clock"><div class="city">برلین</div><div class="time" id="berlin"></div></div>
+    <div class="clock"><div class="city">سئول</div><div class="time" id="seoul"></div></div>
+    <div class="clock"><div class="city">بمبئی</div><div class="time" id="mumbai"></div></div>
+    <div class="clock"><div class="city">قاهره</div><div class="time" id="cairo"></div></div>
+  </section>
+
+  <section class="weather">
+    <h2>هواشناسی آنلاین</h2>
+    <input type="text" id="cityInput" placeholder="نام شهر را وارد کنید" />
+    <button onclick="getWeather()">بررسی هوا</button>
+    <div class="result" id="weatherResult"></div>
+  </section>
+
+  <footer>
+    طراحی شده توسط شما - نمایش ساعت و وضعیت آب‌وهوا
+  </footer>
 
   <script>
-    const cities = [
-      { name: 'تهران', apiName: 'Tehran', timezone: 'Asia/Tehran' },
-      { name: 'نیویورک', apiName: 'New York', timezone: 'America/New_York' },
-      { name: 'لندن', apiName: 'London', timezone: 'Europe/London' },
-      { name: 'پاریس', apiName: 'Paris', timezone: 'Europe/Paris' },
-      { name: 'توکیو', apiName: 'Tokyo', timezone: 'Asia/Tokyo' },
-      { name: 'برلین', apiName: 'Berlin', timezone: 'Europe/Berlin' },
-      { name: 'سیدنی', apiName: 'Sydney', timezone: 'Australia/Sydney' },
-      { name: 'مسکو', apiName: 'Moscow', timezone: 'Europe/Moscow' },
-      { name: 'قاهره', apiName: 'Cairo', timezone: 'Africa/Cairo' },
-      { name: 'برازیلیا', apiName: 'Brasília', timezone: 'America/Sao_Paulo' }
-    ];
+    const clocks = {
+      tehran: 3.5,
+      newyork: -4,
+      london: 1,
+      tokyo: 9,
+      moscow: 3,
+      paris: 2,
+      berlin: 2,
+      seoul: 9,
+      mumbai: 5.5,
+      cairo: 2
+    };
 
-    const apiKey = '8822c4049f3a724bc36cbe4581d72585'; // کلید API شما
-
-    const dashboard = document.getElementById('dashboard');
-
-    cities.forEach(city => {
-      const card = document.createElement('div');
-      card.className = 'card';
-      card.innerHTML = `
-        <div class="city-name">${city.name}</div>
-        <img class="weather-icon" src="" alt="Weather Icon">
-        <div class="temperature"></div>
-        <div class="description"></div>
-        <div class="details"></div>
-        <div class="clock"></div>
-      `;
-      dashboard.appendChild(card);
-
-      fetch(`https://api.openweathermap.org/data/2.5/weather?q=${city.apiName}&appid=${apiKey}&units=metric&lang=fa`)
-        .then(response => response.json())
-        .then(data => {
-          const icon = card.querySelector('.weather-icon');
-          const temp = card.querySelector('.temperature');
-          const desc = card.querySelector('.description');
-          const details = card.querySelector('.details');
-
-          icon.src = `https://openweathermap.org/img/wn/${data.weather[0].icon}@2x.png`;
-          icon.alt = data.weather[0].description;
-          temp.textContent = `${Math.round(data.main.temp)}°C`;
-          desc.textContent = data.weather[0].description;
-          details.innerHTML = `رطوبت: ${data.main.humidity}%<br>باد: ${data.wind.speed} متر/ثانیه`;
-        })
-        .catch(error => {
-          console.error('خطا در دریافت اطلاعات آب‌وهوا:', error);
-        });
-
-      function updateClock() {
-        const now = new Date();
-        const options = {
-          timeZone: city.timezone,
-          hour: '2-digit',
-          minute: '2-digit',
-          second: '2-digit'
-        };
-        const timeString = now.toLocaleTimeString('fa-IR', options);
-        card.querySelector('.clock').textContent = `ساعت محلی: ${timeString}`;
+    function updateClocks() {
+      const now = new Date();
+      for (const id in clocks) {
+        const local = new Date(now.getTime() + clocks[id] * 3600 * 1000 - now.getTimezoneOffset() * 60000);
+        const h = String(local.getHours()).padStart(2, '0');
+        const m = String(local.getMinutes()).padStart(2, '0');
+        document.getElementById(id).textContent = `${h}:${m}`;
       }
+    }
 
-      updateClock();
-      setInterval(updateClock, 1000);
-    });
+    setInterval(updateClocks, 1000);
+    updateClocks();
+
+    function getWeather() {
+      const city = document.getElementById("cityInput").value;
+      if (!city) return;
+
+      const apiKey = "8822c4049f3a724bc36cbe4581d72585";
+      const url = `https://api.openweathermap.org/data/2.5/weather?q=${city}&appid=${apiKey}&units=metric&lang=fa`;
+
+      fetch(url)
+        .then(res => res.json())
+        .then(data => {
+          if (data.cod !== 200) {
+            document.getElementById("weatherResult").textContent = "شهر یافت نشد.";
+            return;
+          }
+          const temp = data.main.temp;
+          const humidity = data.main.humidity;
+          const condition = data.weather[0].description;
+          document.getElementById("weatherResult").textContent =
+            `دمای فعلی در ${city}: ${temp}°C | وضعیت: ${condition} | رطوبت: ${humidity}%`;
+        })
+        .catch(err => {
+          document.getElementById("weatherResult").textContent = "خطا در دریافت اطلاعات هوا.";
+        });
+    }
   </script>
 </body>
 </html>
